@@ -1,29 +1,52 @@
-# Fast-Machine-Unlearning
+# Machine Unlearning for Low-Resource Languages
 
-The procedure for unlearning is presented in notebook. The code requires following packages to be installed:
-1. PyTorch >= 1.5.0 (modern PyTorch >= 2.0 is recommended)
-2. TorchVision >= 0.2.2 (use the release matching your PyTorch)
-3. Numpy >= 1.21.3
+Developed by **M. Azib Naeem** (23L-2541).
+Final Year Project, FAST-NUCES Lahore. Supervisor: Ms. Namra Absar.
 
-All the dependencies can be installed using envirnment.yml file.
-The conda envirnment with the dependencies can be created using the following command:
+Two questions, in priority order:
 
-```conda env create -f environment.yml```
+1. Can USI(F)R and DNF, published for image classifiers only, be adapted to text?
+2. If so, do they hold on low-resource languages (Urdu, Swahili)?
 
-The command will create envirnment named "Unlearning_Env". Activate the envirnment using
+Both methods build a noise matrix shaped like the model's input. Text input is discrete token IDs, so here the noise is injected at the output of the embedding layer, where the representation is continuous. See [text/embed_inject.py](text/embed_inject.py).
 
-```conda activate Unlearning_Env```
+## Status
 
-The code can be used from notebook after activating the envirnment from conda.
+Details, numbers and caveats are in [PROGRESS.md](PROGRESS.md). Short version:
 
-If conda is not installed in system, the depedencies could be installed using pip, run following commands to install dependencies using pip:
+- **Vision (ResNet18 / CIFAR-10):** UNSIR, USI(F)R and DNF reimplemented. Forget accuracy reaches ~0 for every method, but the Adam rows are fine-tune drift (a zero-noise control forgets just as much). The paper's retain accuracies were not reproduced as specified.
+- **Text (XLM-R base, SIB-200):** baseline classifier reaches 90.7 test accuracy on English (84.6 Urdu, 77.1 Swahili). Embedding-output noise does not make DNF or USI(F)R forget more than the zero-noise control on English; Urdu and Swahili DNF runs show no consistent direction either.
+- **Not done:** native corpora (MasakhaNEWS), retrain-from-scratch reference on text, Relearn Time and feature probe on text, alpha sweep.
 
-```pip install torch==1.5.0 torchvision==0.2.2```
+The wording is "did not forget beyond the control in this setup", not "cannot work". Single base model per seed, 204-sentence test set, about 100 retain samples per class, one impair and one repair epoch.
 
-```pip install numpy==1.21.3```
+## Layout
 
-Note: the pinned versions above (`torch==1.5.0`, `torchvision==0.2.2`) are very old and are not installable on recent Python versions. Modern PyTorch (>= 2.0, tested with 2.6) works with the notebook too, so on a current setup simply run:
+| Path | Contents |
+|---|---|
+| `vision/` | CIFAR-10 reimplementation: DNF, USI(F)R, FineTune/NegGrad baselines, Relearn Time probe |
+| `text/` | XLM-R baseline, embedding-output noise injection, text unlearning experiments |
+| `docs/` | Per-method result notes, code reference, results report |
+| `outputs/` | Raw result files and logs |
+| `Machine Unlearning.ipynb` | Original UNSIR notebook, patched for modern PyTorch and Windows/CPU |
 
-```pip install torch torchvision```
+## Setup
 
-Windows and CPU-only machines are supported: the notebook uses the GPU when one is available and otherwise falls back to CPU, and DataLoader workers are set to 0 on Windows.
+Python 3.12, PyTorch 2.6 with CUDA 12.4 was used (RTX 3080).
+
+```
+pip install -r requirements-text.txt
+```
+
+For the original UNSIR notebook only:
+
+```
+conda env create -f environment.yml
+conda activate Unlearning_Env
+```
+
+CIFAR-10 is downloaded on first run. SIB-200 is loaded from Hugging Face (`Davlan/sib200`).
+
+## Credit
+
+The UNSIR code and notebook come from [vikram2000b/Fast-Machine-Unlearning](https://github.com/vikram2000b/Fast-Machine-Unlearning) by Vikram Singh Chundawat et al. (this repo is a fork). USI(F)R and DNF are reimplemented from Algorithm 1 of Rizwan et al., because the authors' code link is dead.
